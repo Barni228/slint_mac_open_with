@@ -1,0 +1,27 @@
+export component AppWindow inherits Window {
+    title: "Video Path Viewer";
+    width: 480px;
+    height: 220px;
+
+    in-out property <string> opened-path: "No file opened yet.\n\nRight-click a video file in Finder,\nchoose \"Open With\" and pick this app.";
+
+    VerticalLayout {
+        alignment: center;
+        padding: 24px;
+        spacing: 12px;
+
+        Text {
+            text: "Opened file:";
+            font-size: 14px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: root.opened-path;
+            font-size: 13px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
