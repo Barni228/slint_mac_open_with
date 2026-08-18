@@ -1,3 +1,8 @@
+// Suppress the console window on Windows release builds (a GUI app doesn't
+// want a terminal popping up behind it). Kept in debug builds so `cargo run`
+// still shows stdout/println output.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 slint::include_modules!();
 
 #[cfg(target_os = "macos")]
