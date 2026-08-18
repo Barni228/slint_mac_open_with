@@ -1,11 +1,7 @@
 [package]
-name = "video-open-template"
+name = "mac-open-with"
 version = "0.1.0"
 edition = "2021"
-
-[[bin]]
-name = "video-open-template"
-path = "src/main.rs"
 
 [dependencies]
 slint = "1"
@@ -18,20 +14,14 @@ slint-build = "1"
 # (install once with: cargo install cargo-packager --locked)
 # ---------------------------------------------------------------------------
 [package.metadata.packager]
-product-name = "Video Path Viewer"
-identifier = "com.barni.videopathviewer"
+product-name = "Mac Open With"
 before-packaging-command = "cargo build --release"
-version = "0.1.0"
 
 [package.metadata.packager.macos]
 minimum-system-version = "11.0"
 
-# Each entry below registers this app as an *available* handler for these
-# extensions (shows up in Finder's "Open With" list) without claiming the
-# "Default App" role. role = "viewer" -> CFBundleTypeRole "Viewer" (can read,
-# not the default editor/owner for the type). cargo-packager does not expose
-# LSHandlerRank directly, but omitting UTI ownership + using "viewer" is what
-# keeps it from silently becoming the default the way "editor" can.
+# Registers the app as an "Open With" option without making it the default.
+# "viewer" allows opening the file without claiming ownership of the file type.
 [[package.metadata.packager.file-associations]]
 extensions = ["mp4", "m4v", "mov"]
 name = "MPEG-4 / QuickTime Video"

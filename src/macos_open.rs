@@ -29,11 +29,11 @@
 // situation.
 //
 // Logging: every step below is logged both to stderr AND to a plain log
-// file at ~/Library/Logs/video-open-template.log. When Finder/Launch
+// file at ~/Library/Logs/mac-open-with.log. When Finder/Launch
 // Services cold-launches the app, the new process has no terminal attached
 // at all -- stderr from that instance won't show up anywhere you're
 // watching unless you tail the log file instead:
-//   tail -f ~/Library/Logs/video-open-template.log
+//   tail -f ~/Library/Logs/mac-open-with.log
 
 #![cfg(target_os = "macos")]
 
@@ -51,7 +51,7 @@ pub fn log_line(msg: &str) {
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
-            .open(log_dir.join("video-open-template.log"))?;
+            .open(log_dir.join("mac-open-with.log"))?;
         writeln!(file, "{msg}")
     })();
 }

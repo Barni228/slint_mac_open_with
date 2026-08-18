@@ -1,7 +1,7 @@
-# video-open-template
+# mac-open-with
 
 Rust + Slint app that shows the path of whatever video file it was opened
-with, packaged via `cargo-packager` and registered as an *optional* Finder
+with, packaged via `cargo-packager` and registered as an _optional_ Finder
 "Open With" handler for common video extensions (not the default app).
 
 ## Build & run locally
@@ -66,7 +66,7 @@ Slint uses `winit` for windowing on macOS, and `winit` installs its own
 private `NSApplicationDelegate` that doesn't expose
 `application(_:openFile:)`. So instead of fighting over the delegate, this
 template hooks the Apple Event Manager directly
-(`AEInstallEventHandler` in `src/macos_open.rs`), which sits *below*
+(`AEInstallEventHandler` in `src/macos_open.rs`), which sits _below_
 `NSApplication`'s delegate dispatch and works regardless of what toolkit
 owns the window. It's the same mechanism SDL2/GLFW-style Cocoa apps have
 used for decades to get file-open support without a full document-based
@@ -98,7 +98,7 @@ I don't have a Mac to test this on, so please verify these when you run it:
 - **cargo-packager's `file-associations` role.** `role = "viewer"` is what
   keeps this from being treated as the type's owner/editor. cargo-packager
   doesn't expose `LSHandlerRank` directly; if it still gets offered as the
-  *default* on some systems (e.g. if it's literally the only app registered
+  _default_ on some systems (e.g. if it's literally the only app registered
   for that extension), you may want to inspect the generated
   `Info.plist` inside the `.app` bundle and adjust by hand, or pass a
   custom `info-plist-path` in `[package.metadata.packager.macos]`.
