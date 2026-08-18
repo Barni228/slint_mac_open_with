@@ -10,6 +10,14 @@ path = "src/main.rs"
 [dependencies]
 slint = "1"
 
+# Pinned to match the versions winit 0.30.x itself depends on
+# (https://docs.rs/winit/0.30.13), to avoid pulling a second, incompatible
+# copy of these crates into the dependency graph alongside Slint/winit's own.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.5"
+objc2-app-kit = "0.2"
+objc2-foundation = "0.2"
+
 [build-dependencies]
 slint-build = "1"
 

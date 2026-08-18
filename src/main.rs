@@ -16,15 +16,17 @@ fn main() {
     // run the binary directly as `./video-open-template /path/to/file.mp4`),
     // show it immediately. NOTE: this is only a convenience for manual
     // testing. When macOS launches the app via Finder's "Open With" (or via
-    // `open -a`), it does NOT go through argv -- it always uses the Apple
-    // Event handled below.
+    // `open -a`), it does NOT go through argv -- it always uses the
+    // NSApplicationDelegate mechanism handled below.
     if let Some(path) = std::env::args().nth(1) {
         ui.set_opened_path(path.into());
     }
 
     #[cfg(target_os = "macos")]
     {
-        let rx = macos_open::take_receiver();
+        // Must come after AppWindow::new() (per winit's own documented
+        // guidance) and before ui.run().
+        let rx = macos_open::install();
         let ui_weak = ui.as_weak();
         std::thread::spawn(move || {
             while let Ok(path) = rx.recv() {
@@ -35,20 +37,6 @@ fn main() {
                     }
                 });
             }
-        });
-
-        // Register once now, right before the loop starts...
-        macos_open::register_handler();
-
-        // ...and once more shortly after the loop is actually running, in
-        // case AppKit's own default 'odoc' handler gets (re-)installed
-        // during its own startup sequence and would otherwise silently
-        // override ours. AEInstallEventHandler always makes the most recent
-        // registration the active one, so registering again here wins
-        // either way.
-        slint::Timer::single_shot(std::time::Duration::from_millis(500), || {
-            macos_open::log_line("[main] 500ms re-registration timer fired");
-            macos_open::register_handler();
         });
     }
 
