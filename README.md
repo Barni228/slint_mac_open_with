@@ -26,6 +26,21 @@ triggers [.github/workflows/release.yml](.github/workflows/release.yml),
 which builds macOS and Windows packages with `cargo-packager` and attaches
 them to a new GitHub Release for that tag.
 
+## "App is damaged and can't be opened" (downloaded builds)
+
+The `.dmg`/`.app` files on GitHub Releases aren't signed with a paid Apple
+Developer ID or notarized by Apple. macOS adds `com.apple.quarantine` to
+browser downloads, so Gatekeeper may show "is damaged and can't be opened".
+The app isn't actually broken.
+
+To run it anyway:
+
+```sh
+xattr -cr "/Applications/Mac Open With.app"
+```
+
+(or wherever you moved it), then open it normally.
+
 ## Test the "Open With" flow
 
 1. `cargo packager --release`
