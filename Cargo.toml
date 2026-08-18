@@ -22,7 +22,6 @@ product-name = "Video Path Viewer"
 identifier = "com.barni.videopathviewer"
 before-packaging-command = "cargo build --release"
 version = "0.1.0"
-formats = ["app", "dmg"]
 
 [package.metadata.packager.macos]
 minimum-system-version = "11.0"
