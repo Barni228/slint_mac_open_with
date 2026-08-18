@@ -3,6 +3,9 @@ name = "mac-open-with"
 version = "0.1.0"
 edition = "2021"
 
+[package.metadata.release]
+publish = false
+
 [dependencies]
 slint = "1"
 

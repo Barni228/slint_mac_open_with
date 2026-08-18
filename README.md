@@ -14,6 +14,18 @@ entries for `mp4`, `mov`, `mkv`, `avi`, `webm`, `wmv`, `flv`, and a few others,
 each with `role = "viewer"`. That's what makes it show up in Finder's right-click
 **Open With** menu for those file types without becoming the default handler.
 
+## Releasing
+
+```sh
+cargo install cargo-release --locked   # once
+cargo release patch --execute          # or minor / major
+```
+
+This bumps the version, commits, tags (`vX.Y.Z`), and pushes. The tag push
+triggers [.github/workflows/release.yml](.github/workflows/release.yml),
+which builds macOS and Windows packages with `cargo-packager` and attaches
+them to a new GitHub Release for that tag.
+
 ## Test the "Open With" flow
 
 1. `cargo packager --release`
