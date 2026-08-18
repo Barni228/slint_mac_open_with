@@ -1,52 +1,23 @@
 # mac-open-with
 
-Rust + Slint app that shows the path of whatever video file it was opened
-with, packaged via `cargo-packager` and registered as an _optional_ Finder
-"Open With" handler for common video extensions (not the default app).
-
-## Build & run locally
-
-```sh
-cargo run
-```
-
-You should see a window with a placeholder message.
-
-To simulate a file being opened (dev-only convenience, see caveat below):
-
-```sh
-cargo run -- /path/to/some/video.mp4
-```
+Example of how to support the MacOS Finder "Open With" button with rust slint app
 
 ## Package for macOS
 
 ```sh
 cargo install cargo-packager --locked   # once
-cargo build --release
 cargo packager --release
 ```
 
-This produces `Video Path Viewer.app` (and a `.dmg`) with `CFBundleDocumentTypes`
+This produces `Mac Open With.app` (and a `.dmg`) with `CFBundleDocumentTypes`
 entries for `mp4`, `mov`, `mkv`, `avi`, `webm`, `wmv`, `flv`, and a few others,
 each with `role = "viewer"`. That's what makes it show up in Finder's right-click
 **Open With** menu for those file types without becoming the default handler.
 
-### Codesigning (Apple Silicon)
-
-Same issue you hit before: after `cargo packager` runs, Launch Services can
-reject the bundle until it's fully re-signed:
-
-```sh
-codesign --force --deep --sign - "path/to/Video Path Viewer.app"
-```
-
-Run that after every `cargo packager` invocation (or fold it into
-`beforeEachPackageCommand`/a post-build script if you want it automatic).
-
 ## Test the "Open With" flow
 
-1. `cargo packager --release`, then codesign as above.
-2. Move/copy `Video Path Viewer.app` to `/Applications` (or anywhere Finder
+1. `cargo packager --release`
+2. Move/copy `Mac Open With.app` to `/Applications` (or anywhere Finder
    can see it — Launch Services needs to index it at least once).
 3. Right-click any `.mp4`/`.mov`/etc. file → **Open With** → your app should
    be listed (not as the bolded default).
@@ -57,48 +28,41 @@ Run that after every `cargo packager` invocation (or fold it into
 
 ## How the file-open detection works (the important bit)
 
-macOS does **not** pass the opened file as `argv` when Launch Services starts
-your app from Finder — it delivers an Apple Event
-(`kCoreEventClass`/`kAEOpenDocuments`, four-char codes `'aevt'`/`'odoc'`).
-This is true whether the app was just launched or was already running.
+macOS delivers opened files to a running (or freshly launched) app via the
+`NSApplicationDelegate` method `application:openURLs:`, not via `argv`.
 
 Slint uses `winit` for windowing on macOS, and `winit` installs its own
-private `NSApplicationDelegate` that doesn't expose
-`application(_:openFile:)`. So instead of fighting over the delegate, this
-template hooks the Apple Event Manager directly
-(`AEInstallEventHandler` in `src/macos_open.rs`), which sits _below_
-`NSApplication`'s delegate dispatch and works regardless of what toolkit
-owns the window. It's the same mechanism SDL2/GLFW-style Cocoa apps have
-used for decades to get file-open support without a full document-based
-app architecture.
+private `NSApplicationDelegate` object. Replacing that delegate outright
+(e.g. via `app.setDelegate(...)`) crashes, because winit's internal event
+dispatch assumes its own delegate instance is still in place (see
+https://github.com/rust-windowing/winit/issues/4458).
 
-The handler is installed in `main.rs` **before** `ui.run()` starts Slint's
-event loop, and results are shipped to the UI thread through a channel +
-`slint::invoke_from_event_loop`.
+So instead of replacing the delegate object, `src/macos_open.rs` leaves
+winit's delegate object in place and uses the Objective-C runtime
+(`class_addMethod`, raw FFI against `libobjc` — deliberately avoiding the
+`objc2` crate family) to add an `application:openURLs:` method directly onto
+_its_ class at runtime ("method swizzling"). When AppKit calls that method
+with the opened file URLs, the handler extracts their filesystem paths and
+sends them to the UI thread over an `mpsc` channel, which picks them up via
+`slint::invoke_from_event_loop` and sets `opened-path` on the Slint window.
+
+The swizzle is installed in `main.rs` **after** `AppWindow::new()` (i.e.
+after winit has created `NSApplication` and set its own delegate — the
+method is added to that delegate's class, not a freshly declared one) and
+before `ui.run()` starts Slint's event loop.
 
 The `std::env::args().nth(1)` check in `main.rs` is only there for local
-testing convenience (e.g. `cargo run -- file.mp4`, or `open -a` invocations
-in some edge cases) — don't rely on it as the real mechanism.
+testing convenience (e.g. `cargo run -- file.mp4`) and for Windows — it is
+not used by macOS's "Open With".
 
-## Known caveats / things to verify on real hardware
+### Logging
 
-I don't have a Mac to test this on, so please verify these when you run it:
+Every step of the swizzle/handler is logged both to stderr and to a plain
+log file, since Finder-launched processes have no attached terminal:
 
-- **The Apple Event handler itself.** The FFI bindings in `macos_open.rs`
-  are hand-written against the stable, decades-old Apple Event Manager API
-  (`ApplicationServices.framework`), which I'm fairly confident about
-  structurally — but I could not compile or run this against a real macOS
-  target in this sandbox (no Mac available, and this environment's Rust
-  toolchain is too old to even resolve modern Slint's dependency tree, let
-  alone cross-compile for Apple targets). Treat it as a strong first draft,
-  not a guaranteed-correct binary.
-- **Multiple files at once.** If someone selects several videos and does
-  "Open With" on all of them, the handler collects all paths and joins them
-  with `, ` for display — you may want different behavior (e.g. a list).
-- **cargo-packager's `file-associations` role.** `role = "viewer"` is what
-  keeps this from being treated as the type's owner/editor. cargo-packager
-  doesn't expose `LSHandlerRank` directly; if it still gets offered as the
-  _default_ on some systems (e.g. if it's literally the only app registered
-  for that extension), you may want to inspect the generated
-  `Info.plist` inside the `.app` bundle and adjust by hand, or pass a
-  custom `info-plist-path` in `[package.metadata.packager.macos]`.
+```sh
+tail -f ~/Library/Logs/mac-open-with.log
+```
+
+If you select many files at once and do Open With, this app will show all of them in comma separated way
+But if those files have different file extensions (`mp4` and `mkv`) then this will display one of those files
