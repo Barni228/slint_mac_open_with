@@ -2737,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "mac-open-with"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "slint",
  "slint-build",
